@@ -1,9 +1,21 @@
 ---
 name: dcdc-pcb-skill
-description: 复核嘉立创 EDA 非隔离双向 DC-DC PCB 上的驱动、采样和保护线，定位同层平行段并比较布线改动。用于 PCB 布线建议和几何复验，不用于固件调试或电气安全认证。
+description: 复核嘉立创 EDA 非隔离双向 DC-DC PCB 的驱动、采样和保护线，比较改版，并运行 MATLAB 或 Simulink 闭环示例、分析 Buck 和 Boost 负载阶跃与输入跌落、核对仿真波形及工况表。
 ---
 
-# 双向 DC-DC PCB 布线复核
+# 双向 DC-DC PCB 布线复核与闭环仿真
+
+只做仿真时直接使用以下流程，无需 PCB 文件。只做布线时跳到“布线复核”。综合任务分别报告几何证据与动态响应，不能由平行距离推断仿真偏差的原因。
+
+## MATLAB 与 Simulink
+
+1. 分清用户要复核现有记录、运行公开示例，还是复跑自己的模型。先读 [SIMULATION.md](SIMULATION.md)。记录输入版本、引擎、能量方向、初始状态、限值、事件、步长和判据。
+2. 有工况表时先执行 `python sim_review.py --csv PATH`，按 key 追溯偏差和待实测项。重复键、空判据、状态未知或两版工况不一致时先定位数据问题。读取已有表不能算作重跑仿真。
+3. 公开演示从本目录在 MATLAB 运行 `dcdc_check('run_demo','matlab')`，有 Simulink 时可选 `'simulink'` 逐点核对两种实现。使用新目录。没有许可证时可用 `python sim_review.py --demo` 查看随附记录，注明未运行求解器。
+4. 运行 `python sim_review.py --csv run_demo/A/review.csv --after run_demo/B/review.csv --traces --key buck_load`。区分电流指令上限与实际电感电流，解释末值、峰值、状态变化和未变的异常。引用具体工况和判据。
+5. 对用户模型先检查依赖、脚本、回调及写入路径，在副本上小规模复跑。保留基线，核对采样比例、传感器极性、限流及故障时序。未取得证据时将实板保护、热、EMI 与额定性能列为待验证。默认不发布用户工程或波形。
+
+## 布线复核
 
 1. 确认输入是本地 .epro2、.epru 或单板 PCB 文本快照。先运行 `python review.py PROJECT --list-boards`。记录板名、版本、已知层叠和所选网络。多板时按用户意图精确选择，无法确定时列出选项，不按顺序猜测。演示可用 `python review.py --demo --html demo.html`，禁止将示例结论移用到实际板。
 2. 从网表或用户给出的用途确认干扰源和敏感线。例如一条门极驱动线和一条故障输入线。若仅有网络名，把电路功能标为推测。不要将互补驱动信号或有意配对的走线直接判错。

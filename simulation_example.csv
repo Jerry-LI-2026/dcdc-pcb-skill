@@ -1,0 +1,6 @@
+key,engine,status,criterion,input_V,target_V,limit_A,final_V,tail_pct,peak_pct,peak_A,max_sample_delta
+buck_load,simulink,pass,last 2 ms max abs error <= 1% and post-event max abs error <= 15%,24,12,5,11.9993615431638,0.0117612785012581,10.3138679006483,2.9999593557799,0
+boost_load,simulink,pass,last 2 ms max abs error <= 1% and post-event max abs error <= 15%,12,24,6,23.9996544383824,0.00353247372486543,4.6124160220313,4.09941451612779,0
+buck_dip,simulink,pass,last 2 ms max abs error <= 1% and post-event max abs error <= 15%,24,12,5,12.0007367661734,0.0156381475078534,4.07308607210052,1.66374144641858,0
+boost_dip,simulink,pass,last 2 ms max abs error <= 1% and post-event max abs error <= 15%,12,24,6,24.0001438605629,0.00205575950720238,1.15070279105837,2.56263602005204,0
+buck_overload,simulink,deviation,last 2 ms max abs error <= 1% and post-event max abs error <= 15%,24,12,5,7.50000000000086,37.4999999999928,37.4999999999928,4.99999999999998,0

@@ -17,6 +17,10 @@ reports/
 samples/
 *.txt
 *.csv
+!/simulation_example.csv
+slprj/
+*.asv
+*.m~
 *.tsv
 *.json
 *.pdf

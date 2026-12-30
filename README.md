@@ -1,8 +1,8 @@
-# 非隔离双向 DC-DC PCB 布线与复核
+# 非隔离双向 DC-DC PCB 布线复核与闭环仿真
 
 **哪些驱动线和保护线值得先改？改完以后，距离真的拉开了吗？**
 
-这套 Agent Skill 面向使用嘉立创 EDA 的电源设计者。给出工程文件、板名和网络对，Python 脚本定位同层平行段并计算信号过孔到最近参考过孔的中心距，Agent 根据网络用途和回流条件解释结果。支持在相同筛选条件下比较两个版本，全程只读。
+这套 Agent Skill 面向使用嘉立创 EDA 的电源设计者。给出工程文件、板名和网络对，Python 脚本定位同层平行段并计算信号过孔到最近参考过孔的中心距，Agent 根据网络用途和回流条件解释结果。PCB 分析只读。[MATLAB 与 Simulink 示例](SIMULATION.md)可独立运行，比较限流参数变化前后的闭环响应。
 
 ![底层驱动线与故障线的改线对比，平行长度保持 7.62 mm，铜边距从 0.254 mm 增加至 0.762 mm](comparison.svg)
 
@@ -24,7 +24,27 @@ python -m unittest -v
 
 `demo.py` 只向新目录生成四个合成片段。若目录已存在，可直接使用原有示例，或指定另一个新目录。示例只用于算法复现，不能用于生产。
 
-## 三个可运行案例
+## 闭环仿真演示
+
+同一个 4 Ω 负载，为什么一次能恢复到 12 V，另一次只能到 10 V？在 MATLAB 中进入仓库目录，执行以下任一命令。已在 R2020b 验证。
+
+```matlab
+dcdc_check('run_demo','matlab')     % 只需要 MATLAB
+% dcdc_check('run_demo','simulink') % 可选替代方案，同时运行两种实现
+```
+
+打开生成的 `run_demo/compare.png`。两组分别运行 Buck、Boost 负载阶跃及输入跌落，另含一个故意过载的 Buck 工况。回到终端核对 10 条波形记录。
+
+```bash
+python sim_review.py --csv run_demo/A/review.csv --after run_demo/B/review.csv --traces --key buck_load
+python sim_review.py --demo
+```
+
+第一条命令从 CSV 波形复算指标。第二条可单独运行，只查看随附的 A 组记录，无需 MATLAB。A 组 4 项符合、1 项偏差。B 组将 Buck 电流指令上限从 5 A 降到 2.5 A，3 项符合、2 项偏差。原过载项仍有偏差，新增偏差为 `buck_load`。
+
+![合成闭环仿真，比较两种限流参数下的输出电压和电感电流](simulation.png)
+
+## 三个 PCB 复核案例
 
 **1 · 对比驱动与保护线改版**
 
@@ -96,6 +116,8 @@ python parallel.py my-board.txt --nets HO_DR FAULT_N --min-length 3 --max-gap 0.
 
 | 任务 | 可核验依据 | 当前状态 |
 | --- | --- | --- |
+| 闭环工况与参数对照 | [模型说明与判据](SIMULATION.md)、[MATLAB 入口](dcdc_check.m) | 5 个工况、2 组参数，支持 Simulink 逐点比对 |
+| 仿真记录及波形核验 | [示例记录](simulation_example.csv)、[自动化测试](test_sim_review.py) | 汇总三种状态，复算公开示例指标，检查缺样及重复键 |
 | 双向 DC-DC PCB 布线复核 | 网络、层号、线段 ID、坐标与间距 | 已实现外层平行段筛查 |
 | 复查布线改进 | 案例 1 的两次筛选 | 已实现前后版本对比 |
 | 检查误判与异常 | 案例 2、3 和 [自动化测试](test_parallel.py) | 可本地复现 |
