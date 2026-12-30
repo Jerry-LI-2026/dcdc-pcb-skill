@@ -2,7 +2,7 @@
 
 **哪些驱动线和保护线值得先改？改完以后，距离真的拉开了吗？**
 
-这套 Agent Skill 面向使用嘉立创 EDA 的电源设计者。给出两个网络名和 PCB 文本快照，Python 脚本定位同层平行段，Agent 根据网络用途和回流条件解释结果。支持在同一组筛选条件下对比两个版本，全程只读。
+这套 Agent Skill 面向使用嘉立创 EDA 的电源设计者。给出工程文件、板名和网络对，Python 脚本定位同层平行段并计算信号过孔到最近参考过孔的中心距，Agent 根据网络用途和回流条件解释结果。支持在相同筛选条件下比较两个版本，全程只读。
 
 ![底层驱动线与故障线的改线对比，平行长度保持 7.62 mm，铜边距从 0.254 mm 增加至 0.762 mm](comparison.svg)
 
@@ -15,9 +15,12 @@
 ```bash
 git clone https://github.com/516679ljr-rgb/dcdc-pcb-skill.git
 cd dcdc-pcb-skill
+python review.py --demo --html demo.html
 python demo.py samples
 python -m unittest -v
 ```
+
+双击生成的 **demo.html**。在上方切换网络对，展开“查看图元与坐标”，再对照换层位置附近的参考过孔。报告不需服务器或外部资源。每次生成请换用新文件名，以免覆盖原有结果。
 
 `demo.py` 只向新目录生成四个合成片段。若目录已存在，可直接使用原有示例，或指定另一个新目录。示例只用于算法复现，不能用于生产。
 
@@ -56,9 +59,29 @@ python parallel.py samples/before.txt --nets HO_DR FAULT_N --after samples/missi
 
 评估时应保留代码提交号、宿主、模型厂商、实际模型版本、输入、命令及回答。脚本单元测试与模型兼容性验证分别记录。
 
+[七项布线与装配复核](SKILL.md#结合板图复核七项布线与装配问题)覆盖扇出、立碑、焊盘间穿线、同网直连、跨分割、串扰和走线角度。脚本为回流和串扰提供部分几何数据，其他判断需要板图和工艺资料。例如相邻同网的功率脚可以按载流和散热需要直连，细间距逻辑脚则要看阻焊与邻近焊盘。
+
 ## 使用自己的板
 
-输入单板导出的 UTF-8 文本快照，每行由 JSON 头、`||`、JSON 数据和可选尾符 `|` 构成。需有唯一的 `DOCHEAD`（PCB）与 `CANVAS`（mil）。只把坐标和线宽确为 mil 的快照交给脚本。生成样例可作为字段示范。不直接读取工程压缩包、Gerber、截图或在线账号。建议将原始数据放在仓库外。
+### 直接读取本地工程
+
+用 [review.py](review.py) 读取嘉立创 EDA 专业版导出的 `.epro2`、原始 `.epru` 或单板快照。先列出所有板，再按显示的准确名称选择。下列工程名、板名和网络名均为示例。
+
+```bash
+python review.py design.epro2 --list-boards
+python review.py design.epro2 --pcb RevA --after-pcb RevB --pair HO_DR FAULT_N --pair ADC_I PWM_A --html compare.html
+python review.py old.epro2 --pcb RevA --after new.epro2 --after-pcb RevB --pair HO_DR FAULT_N --reference GND
+```
+
+不填 `--after` 或 `--after-pcb` 可只看一块板。省略 `--html` 输出 JSON。多板未选、重名、网络缺失或单位不明确时停止。工程包须包含唯一、未加密且解压后不超过 128 MiB 的 `.epru`，工具不释放附件到磁盘。只支持已确认坐标和线宽以 mil 表示的 PCB，不能直接解析 `.eprj3`、Gerber 或截图。
+
+报告把信号孔与距离最近的同名参考网普通过孔配对。引用其他地网时改用 `--reference`。缺少对应参考孔时显示空值，最近直线距离无法反映参考面开槽及实际电流路径。两版无自动图元对应，请结合位置复核。
+
+**数据范围**　报告包含板名、所选网络、局部坐标和图元 ID。真实数据和输出建议留在仓库外。仓库只带合成案例。
+
+### 使用单板文本
+
+输入单板 UTF-8 文本快照，每行由 JSON 头、`||`、JSON 数据和可选尾符 `|` 构成。需有唯一的 `DOCHEAD`（PCB）与 `CANVAS`（mil）。生成样例可作为字段示范。
 
 ```bash
 python parallel.py my-board.txt --nets HO_DR FAULT_N --min-length 3 --max-gap 0.5
@@ -76,6 +99,8 @@ python parallel.py my-board.txt --nets HO_DR FAULT_N --min-length 3 --max-gap 0.
 | 双向 DC-DC PCB 布线复核 | 网络、层号、线段 ID、坐标与间距 | 已实现外层平行段筛查 |
 | 复查布线改进 | 案例 1 的两次筛选 | 已实现前后版本对比 |
 | 检查误判与异常 | 案例 2、3 和 [自动化测试](test_parallel.py) | 可本地复现 |
+| 读取包含多个 PCB 的工程包 | [合成多板测试](test_review.py)，验证板名选择、缺失报错与不覆盖已有文件 | 已支持指定结构的 .epro2 |
+| 离线复核过孔与平行段 | 运行 `python review.py --demo --html demo.html` | 可切换网络、展开坐标、对比间距 |
 | 结合板图提出改线建议 | [Skill 工作流](SKILL.md) 与人工复核 | 已提供流程，模型验收记录待补 |
 | 完整 PCB 交付与物理验证 | 完整工程、制造检查和样机证据 | 本仓库未发布整板，未声明实测通过 |
 

@@ -25,5 +25,8 @@ samples/
 *.bak
 *.drl
 *.gbr
+*.epru
+*.html
+!viewer.html
 .DS_Store
 Thumbs.db

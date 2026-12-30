@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双向 DC-DC · PCB 布线复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#122b37;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:26px 28px 52px}header,.row,.tabs,.labels{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #cdd9de;padding-bottom:17px}.logo{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:1px}
+h1{margin:26px 0 4px;font-size:clamp(24px,3.4vw,35px);letter-spacing:-.8px}h2{font-size:19px;margin:0}p{margin:4px 0 12px}small,.muted{font-size:13px;color:#526b78}
+button,select{font:inherit;color:inherit;border:1px solid #c1cfd5;background:white;border-radius:7px;padding:7px 13px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#04796e}button[aria-pressed=true]{background:#153747;color:white;border-color:#153747}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #249cce;outline-offset:3px}
+.badge,.stat{padding:4px 10px;background:#e0efec;color:#086959;border-radius:5px;font-size:13px;font-weight:600}.stat{background:#fff1d8;color:#824800}
+.tabs{margin:18px 0 13px;gap:8px}.tabs button{font-size:14px;overflow-wrap:anywhere}
+.insight{background:#e1efec;border-left:4px solid #16857c;color:#124b4a;padding:13px 16px;margin-bottom:17px;border-radius:0 7px 7px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:17px}.card,section{background:white;border:1px solid #d7e1e5;border-radius:12px;padding:19px;min-width:0}
+.card h2{overflow-wrap:anywhere}.card .row{margin-bottom:10px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.metrics div{display:flex;flex-direction:column}.metrics b{font-size:27px;line-height:1.15;font-weight:650;letter-spacing:-.5px}
+.diagram{border-radius:9px;background:#102b38;overflow:hidden}.diagram svg{width:100%;display:block;max-height:260px}
+.labels{background:#102b38;padding:3px 14px 11px;gap:20px;color:white;font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+.labels span:before{content:"";display:inline-block;background:#ffc364;width:16px;height:4px;vertical-align:middle;margin-right:6px}
+.labels span+span:before{background:#4ae1d1}.evidence{font-size:13px;color:#425966;margin-top:10px;overflow-wrap:anywhere}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;color:#006d68}code{font:13px/1.7 Consolas,monospace;color:#234653;overflow-wrap:anywhere}
+section{margin-top:18px}section .row{margin-bottom:6px}.scroll{overflow:auto;max-height:320px}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px;white-space:nowrap}
+th,td{padding:9px 12px;border-bottom:1px solid #e4eaed}th{position:sticky;top:0;background:#eef4f6;color:#3b5564;font-size:13px}td:last-child{font-weight:600}
+footer{margin-top:18px;font-size:13px;color:#526b78;overflow-wrap:anywhere}.none{min-height:200px;display:grid;place-items:center;text-align:center;padding:25px;background:#f2f7f9;border-radius:8px}
+@media(max-width:650px){main{padding:14px 12px}.card,section{padding:14px}.metrics b{font-size:24px}.row{gap:7px}.tabs{gap:6px}}
+@media print{body{background:white}main{padding:0}button{display:none}button[aria-pressed=true]{display:inline;color:black}.grid{grid-template-columns:1fr 1fr}.card{break-inside:avoid}.scroll{max-height:none;overflow:visible}*{print-color-adjust:exact}select{border:none}}
+</style>
+<main>
+<header>
+<div class="logo"><svg width="43" height="32" viewBox="0 0 43 32" aria-hidden="true"><rect width="43" height="32" rx="7" fill="#153747"/><path d="M6 11H17L22 6H36M6 24H21L28 17H36" stroke="#55ded1" stroke-width="2.5" fill="none"/><g fill="#ffc364"><circle cx="7" cy="11" r="3"/><circle cx="36" cy="17" r="3"/></g></svg>DC-DC　/　PCB 布线复核</div>
+<div class="row"><span class="badge" id="mode"></span><button id="print">打印当前对比</button></div>
+</header>
+<h1 id="title">平行走线与改版对比</h1>
+<div class="muted" id="rule"></div>
+<div class="tabs" id="tabs" aria-label="选择网络对"></div>
+<div class="insight" id="conclusion" aria-live="polite"></div>
+<div class="grid" id="cards"></div>
+<section>
+  <div class="row"><h2>换层位置附近的参考过孔</h2><select id="filter" aria-label="选择过孔范围"><option value="pair">当前网络对</option><option value="all">全部所选网络</option></select></div>
+  <p class="muted" id="viaNote"></p>
+  <div class="scroll"><table><thead><tr><th>版本</th><th>网络</th><th>信号孔中心 (mm)</th><th>最近参考孔中心 (mm)</th><th>中心距 (mm)</th></tr></thead><tbody id="vias"></tbody></table></div>
+</section>
+<section>
+  <h2>复核范围</h2>
+  <div id="coverage" class="muted"></div>
+  <details><summary>如何用这些位置改线</summary>
+  <p>先在 EDA 中按层号、图元 ID 和坐标找到对应区间，检查参考层开槽、邻近过孔和分支。若敏感线与快速开关信号并行，可尝试让敏感线提前转向，或在不拉长驱动回路的前提下拉开间距。按同一参数重新铺铜复查，并核对原生 DRC、飞线与关键取样点。</p>
+  <p>拆段、换层、改名都可能改变候选数。最近的参考孔也可能被开槽隔开。实际串扰需要结合边沿、负载和参考面检查，必要时测量。</p></details>
+</section>
+<footer>只读几何报告 · 所有长度单位为 mm。仅比较顶、底层平行直线和普通过孔中心距。未计算覆铜、过孔电流、相邻层场耦合或 EMI。报告含所选网络的局部坐标和图元标识，分享前请核对范围。</footer>
+<noscript>请在浏览器中启用 JavaScript 查看离线数据。</noscript>
+</main>
+<script type="application/json" id="payload">__PCB_REPORT_DATA__</script>
+<script>
+'use strict';
+const id=x=>document.getElementById(x);
+const add=(p,t,s,c)=>{const el=document.createElement(t);if(s!==undefined)el.textContent=s;if(c)el.className=c;p.append(el);return el};
+const mm=v=>v==null?'—':Number(v).toFixed(3), xy=p=>p?p.map(mm).join(', '):'—';
+const layer=l=>l===1?'顶层 · ID 1':'底层 · ID 2';
+function extents(p){
+ const [[a,b,w],[c,d,t]]=p.geometry, len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const project=z=>((z[0]-a[0])*(b[0]-a[0])+(z[1]-a[1])*(b[1]-a[1]))/(len||1);
+ const l=Math.min(project(c),project(d)), r=Math.max(project(c),project(d));
+ const lo=Math.min(0,l), hi=Math.max(len,r);
+ return {w,t,len,l,r,lo,span:hi-lo,height:w+t+Math.max(0,p.gap_mm)};
+}
+function redraw(plots){
+ const visible=plots.filter(Boolean);
+ const sx=424/Math.max(1e-6,...visible.map(view=>view.dim.span));
+ const sy=90/Math.max(1e-6,...visible.map(view=>view.dim.height));
+ for(const view of visible)draw(view,sx,sy);
+}
+function draw({root,p,names,dim},sx,scale){
+ root.replaceChildren();
+ const el=add(root,'div',undefined,'diagram');
+ const node=(tag,attr)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attr))n.setAttribute(k,v);return n};
+ const svg=node('svg',{viewBox:'0 0 480 175',role:'img','aria-label':'两段走线的共同投影与横向铜边距示意图'});el.append(svg);
+ function line(x,y,u,v,color,w,dash='none'){
+   svg.append(node('line',{x1:x,y1:y,x2:u,y2:v,stroke:color,'stroke-width':w,'stroke-dasharray':dash}));
+ }
+ function text(x,y,s,color='#dcecf0'){
+   const a=node('text',{x,y,fill:color,'font-size':12,'font-family':'Consolas, monospace','text-anchor':'middle'});a.textContent=s;svg.append(a);
+ }
+ for(let x=0;x<481;x+=24)line(x,0,x,175,'#1b3946',1);
+ for(let y=0;y<176;y+=24)line(0,y,480,y,'#1b3946',1);
+ const {w,t,len,l,r,lo}=dim;
+ if(!len){text(240,86,'—');return}
+ const px=v=>28+(v-lo)*sx;
+ const start=px(Math.max(0,l)),end=px(Math.min(len,r)),centre=(start+end)/2;
+ const y1=57+w*scale/2,y2=57+(w+p.gap_mm+t/2)*scale;
+ svg.append(node('rect',{x:start,y:43,width:Math.max(0,end-start),height:115,fill:'#335261',opacity:.56}));
+ line(start,30,end,30,'#b3d1db',1);
+ for(const x of [start,end])line(x,26,x,157,'#8fb0be',1,'3 4');
+ text(Math.min(410,Math.max(70,centre)),21,mm(p.length_mm)+' mm');
+ line(px(0),y1,px(len),y1,'#ffc364',w*scale);
+ line(px(l),y2,px(r),y2,'#4ae1d1',t*scale);
+ const top=57+w*scale, bot=top+p.gap_mm*scale;
+ for(const y of [top,bot])line(centre-4,y,centre+4,y,'white',1.5);
+ line(centre,top,centre,bot,'white',1.5);
+ const legend=add(el,'div',undefined,'labels');names.forEach(n=>add(legend,'span',n));
+}
+function showBoard(card,b,k,i,plots){
+ const g=b.groups[k], header=add(card,'div',undefined,'row');
+ add(header,'h2',b.title);
+ add(header,'span',g.count+' 对入选',g.count?'stat':'badge');
+ const out=add(card,'div');
+ function pick(idx){
+   out.replaceChildren();
+   const p=g.pairs[idx]||g.outside;
+   if(!p){add(out,'div','未找到满足长度要求的同层平行段。请检查换层、分段和网络覆盖范围。','none');return}
+   const stats=add(out,'div',undefined,'metrics');
+   for(const [a,v] of [['共同投影 / mm',p.length_mm],['铜边距 / mm',p.gap_mm]]){
+     const box=add(stats,'div');add(box,'small',a);add(box,'b',mm(v))
+   }
+   plots[i]={root:add(out,'div'),p,names:g.nets,dim:extents(p)};
+   const info=add(out,'div',undefined,'evidence');
+   add(info,'div',layer(p.layer)+' · '+(!g.count?'超出间距上限，保留作对照':p.gap_mm<=0?'边界接触或重叠，需核查':'符合当前筛选条件'));
+   add(info,'small','沿走线方向投影。各图共用横向比例和纵向比例，横纵比例不同。');
+   const detail=add(out,'details');add(detail,'summary','查看图元与坐标');
+   add(detail,'p','第一条线上的共同区间 ('+xy(p.on_first_mm[0])+') → ('+xy(p.on_first_mm[1])+')');
+   p.geometry.forEach(([s,e,w],j)=>add(detail,'div',g.nets[j]+' · '+p.ids[j]+' · 宽 '+mm(w)+' mm · ('+xy(s)+') → ('+xy(e)+')','evidence'));
+ }
+ if(g.count>1){
+   const select=add(header,'select');select.setAttribute('aria-label','选择第 '+(i+1)+' 块板的线段对');
+   g.pairs.forEach((p,j)=>add(select,'option',(j+1)+' · '+layer(p.layer)+' · '+mm(p.length_mm)+' mm').value=j);
+   select.onchange=()=>{pick(+select.value);redraw(plots)};
+ }
+ pick(0);
+}
+function explain(groups){
+ if(groups.length===1)return '当前网络对有 '+groups[0].count+' 对候选。请按线段标识与端点坐标回到 EDA 复查。';
+ const [a,b]=groups, p=a.pairs[0]||a.outside,q=b.pairs[0]||b.outside;
+ const prefix='入选线段对 '+a.count+' → '+b.count+'。';
+ if(!p||!q)return prefix+'至少一版缺少可对照的平行段，请检查是否换层、拆段或改变走向。';
+ if(a.count>1||b.count>1)return prefix+'多条线段需按位置核对。各版最长入选投影分别为 '+mm(a.longest_mm)+' 和 '+mm(b.longest_mm)+' mm。';
+ if(p.layer!==q.layer)return prefix+'候选位置所在层已改变，请检查参考面与换层回流。';
+ const change=(key,name)=>p[key]===q[key]?name+'仍为 '+mm(p[key])+' mm':name+'从 '+mm(p[key])+' 变为 '+mm(q[key])+' mm';
+ return prefix+change('length_mm','平行长度')+'，'+change('gap_mm','铜边距')+'。'+((!a.count||!b.count)?'筛选之外仍有并行走线。':'')+'请核对两版坐标是否对应同一段。';
+}
+function start(report){
+ const boards=report.boards;let active=0;
+ id('mode').textContent=report.demo?'合成示例 · 非实板':'本地工程 · 仅供内部复核';
+ id('title').textContent=boards.length>1?'平行走线改版对比':'平行走线复核';
+ id('rule').textContent='共同投影 ≥ '+report.min_length+' mm　·　铜边距 ≤ '+report.max_gap+' mm　·　边界接触或重叠单列，不受长度限制';
+ id('print').onclick=()=>window.print();
+ function vias(){
+   const body=id('vias');body.replaceChildren();
+   const all=id('filter').value==='all',selected=boards[0].groups[active].nets;
+   let n=0;
+   for(const b of boards){
+     const rows=b.via_rows.filter(r=>all||selected.includes(r.net));
+     for(const v of rows){
+       n++;const tr=add(body,'tr');
+       [b.title,v.net,xy(v.xy),xy(v.reference_xy),mm(v.distance_mm)].forEach(x=>add(tr,'td',x));
+       tr.title=v.id+' → '+(v.reference_id||'未找到参考孔');
+     }
+   }
+   const missing=boards.filter(b=>!b.reference_count).map(b=>b.title);
+   id('viaNote').textContent='参考网 '+report.reference+' · 每个版本按最近参考孔中心距降序排列。几何距离不能证明实际回流路径。'+
+     (missing.length?' '+missing.join('、')+' 未找到该网的普通过孔，“—”代表缺少数据。':'');
+   if(!n)add(add(body,'tr'),'td','所选信号无普通过孔记录。').colSpan=5;
+ }
+ function update(k){
+   active=k;
+   Array.from(id('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+   id('conclusion').textContent=explain(boards.map(b=>b.groups[k]));
+   id('cards').replaceChildren();id('coverage').replaceChildren();
+   const plots=[];
+   boards.forEach((b,i)=>{
+     showBoard(add(id('cards'),'article',undefined,'card'),b,k,i,plots);
+     const counts=b.groups[k].nets.map(n=>n+' 顶层 '+b.line_counts[n][0]+' / 底层 '+b.line_counts[n][1]).join('，');
+     const skipped=Object.entries(b.skipped).map(([t,v])=>t+' × '+v).join('，');
+     add(id('coverage'),'p',b.title+'　'+counts+'。参考孔 '+b.reference_count+' 个。'+(skipped?'本版全部所选网络另跳过 '+skipped+'。':''));
+   });
+   redraw(plots);vias();
+ }
+ boards[0].groups.forEach((g,k)=>{const button=add(id('tabs'),'button',g.nets.join('  ↔  '));button.onclick=()=>update(k)});
+ id('filter').onchange=vias;update(0);
+}
+const input=id('payload').textContent.trim();
+if(input.startsWith('{'))start(JSON.parse(input));
+else id('conclusion').textContent='这是报告模板。请在仓库运行 python review.py --demo --html demo.html，打开生成的 demo.html。';
+</script>
+</html>
