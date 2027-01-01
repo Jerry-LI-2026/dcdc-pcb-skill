@@ -21,9 +21,9 @@ class PCB:
     counts: Counter = field(default_factory=Counter)
 
 
-def documents(stream):
+def documents(stream, footprints=None):
     """A META title can occur near the end of a PCB. Do not assume its position."""
-    pcb, started = None, False
+    pcb, started, library = None, False, None
     for no, line in enumerate(stream, 1):
         line = line.strip()
         if not line:
@@ -36,14 +36,27 @@ def documents(stream):
                 started = True
                 if pcb is not None:
                     yield pcb
-                pcb = PCB() if json.loads(right)["docType"] == "PCB" else None
+                doc = json.loads(right)
+                pcb = PCB() if doc["docType"] == "PCB" else None
+                library = None
+                if footprints is not None and doc["docType"] == "FOOTPRINT":
+                    uid = doc["uuid"]
+                    if uid in footprints:
+                        raise ValueError("重复封装标识")
+                    library = footprints[uid] = []
+                continue
+            if library is not None and kind == "PAD" and right:
+                library.append((header, json.loads(right)))
                 continue
             if pcb is None:
                 if not started:
                     raise ValueError("首条记录应为 DOCHEAD")
                 continue
             pcb.counts[kind] += 1
-            if kind == "META":
+            if footprints is not None and kind in ("PAD","COMPONENT","ATTR","PAD_NET","POUR","POURED"):
+                if right:
+                    pcb.items.append((header, json.loads(right), no))
+            elif kind == "META":
                 pcb.title = json.loads(right)["title"]
                 if not isinstance(pcb.title, str) or not pcb.title.strip():
                     raise ValueError("板名为空")
@@ -60,7 +73,7 @@ def documents(stream):
         yield pcb
 
 
-def read_project(path):
+def read_project(path, footprints=None):
     path = Path(path)
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
@@ -72,10 +85,10 @@ def read_project(path):
                 raise ValueError("不支持加密或解压后超过 128 MiB 的 .epru")
             # Never extract attachments or trust a filename from an archive as a path.
             with archive.open(entry) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig") as f:
-                boards = list(documents(f))
+                boards = list(documents(f, footprints))
     else:
         with path.open(encoding="utf-8-sig") as f:
-            boards = list(documents(f))
+            boards = list(documents(f, footprints))
     if not boards:
         raise ValueError("找不到 PCB 文档")
     if any(b.counts["META"] > 1 for b in boards):

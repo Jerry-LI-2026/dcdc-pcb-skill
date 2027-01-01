@@ -23,6 +23,7 @@ slprj/
 *.m~
 *.tsv
 *.json
+!/sample7.json
 *.pdf
 *.epro
 *.epcb
