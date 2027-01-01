@@ -2,8 +2,11 @@
 import csv
 import json
 from pathlib import Path
-import subprocess
 import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "simulation"))
+import subprocess
 import tempfile
 import unittest
 
@@ -57,7 +60,7 @@ class SimulationReview(unittest.TestCase):
             compare(old, new)
 
     def test_cli_invalid_input_no_partial_success(self):
-        script = str(Path(__file__).with_name("sim_review.py"))
+        script = str((ROOT / "simulation/sim_review.py"))
         bad = self.tab("key,status,criterion\nA,pass,x\nA,pass,x\n")
         for args in [("--demo", "--after", str(bad)), ("--demo", "--key", "absent"),
                      ("--demo", "--traces")]:

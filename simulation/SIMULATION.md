@@ -4,7 +4,7 @@
 
 > 请按 SKILL.md 比较两个电流指令上限下的闭环表现。给出变化的工况、末值和判据，说明过载项为什么仍有偏差。区分本次仿真、已有记录和需要硬件实测的内容。
 
-在脚本目录运行。MATLAB R2020b 已验证。输出路径必须是新目录，支持绝对路径。第二种运行方式额外需要 Simulink。均不依赖 Simscape。
+在 simulation 目录运行本文的 MATLAB 和 Python 示例。MATLAB R2020b 已验证。输出路径必须是新目录，支持绝对路径。第二种运行方式额外需要 Simulink。均不依赖 Simscape。
 
 ```matlab
 dcdc_check('run_demo','matlab')

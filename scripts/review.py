@@ -212,7 +212,7 @@ def render(data):
     raw = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     # Board names and IDs come from user-controlled files. Never inject them as markup.
     safe = raw.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return Path(__file__).with_name("viewer.html").read_text(encoding="utf-8").replace(
+    return (Path(__file__).resolve().parents[1] / "assets/viewer.html").read_text(encoding="utf-8").replace(
         "__PCB_REPORT_DATA__", safe, 1)
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from audit7 import audit
 
 def main():
-    board = json.loads(Path(__file__).with_name("sample7.json").read_text(encoding="utf8"))
+    board = json.loads((Path(__file__).resolve().parents[1] / 'examples/sample7.json').read_text(encoding="utf8"))
     refs = {int(k): tuple(v) for k, v in board["references"].items()}
     for label, data in [("A  隐去参考铜", dict(board, planes=[])), ("B  恢复原始参考铜", board)]:
         result = audit(data, refs)

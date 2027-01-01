@@ -4,14 +4,14 @@
 
 ```bash
 python -m pip install "shapely>=2,<3"
-python evidence_demo.py
-python audit7.py sample7.json --html demo7.html
-python -m unittest -v test_audit7
+python scripts/evidence_demo.py
+python scripts/audit7.py examples/sample7.json --html demo7.html
+python -m unittest -v tests.test_audit7
 ```
 
 ## 适应型 Skill 如何接受新方法
 
-**让模型自由选择解法，让工程师能复核结论。** 给 Agent 的任务可以是“找出可能跨参考面缺口的线，说明证据，还缺什么？”。Agent 读 [SKILL.md](SKILL.md)，根据输入选择工具。脚本提供可重复测量，JSON 的 `follow_up` 根据缺失层、缺少可比对象、同网直连和参考铜缺口提示下一步。Agent 判断哪些值得追查，不能自行把推测补成数据。
+**让模型自由选择解法，让工程师能复核结论。** 给 Agent 的任务可以是“找出可能跨参考面缺口的线，说明证据，还缺什么？”。Agent 读 [SKILL.md](../SKILL.md)，根据输入选择工具。脚本提供可重复测量，JSON 的 `follow_up` 根据缺失层、缺少可比对象、同网直连和参考铜缺口提示下一步。Agent 判断哪些值得追查，不能自行把推测补成数据。
 
 - **验收要求保持稳定**。说明输入版本、层、网络、位置、单位、阈值与未覆盖范围。按场景解释，保留原始结果。
 - **实现可以替换**。例如新模型能调用 EDA 原生接口时，可直接读取实际铺铜，多检查底面封装。仅有坐标时运行几何基线。额外发现单列，并说明扩大了哪些覆盖范围。
@@ -26,9 +26,9 @@ python -m unittest -v test_audit7
 ## 读取嘉立创 EDA 专业版工程
 
 ```bash
-python review.py design.epro2 --list-boards
-python audit7.py design.epro2 --pcb BoardA --html initial.html
-python audit7.py design.epro2 --pcb BoardA --ref 1:15:GND --ref 2:16:GND --pour-scale 10 --html mapped.html
+python scripts/review.py design.epro2 --list-boards
+python scripts/audit7.py design.epro2 --pcb BoardA --html initial.html
+python scripts/audit7.py design.epro2 --pcb BoardA --ref 1:15:GND --ref 2:16:GND --pour-scale 10 --html mapped.html
 ```
 
 板名、层号、网名和倍率仅作示例。按层叠确认每个“走线层:参考层:参考网”，用已知坐标核准 POURED 数值乘多少得到 mil。没有可靠数据时省略这些选项，第五项待确认。不得以铺铜边界代替填充结果。
@@ -51,7 +51,7 @@ python audit7.py design.epro2 --pcb BoardA --ref 1:15:GND --ref 2:16:GND --pour-
 
 ## 对接其他 EDA
 
-按 [sample7.json](sample7.json) 导出统一平面坐标。声明 `"unit":"mm"`，走线和过孔 ID 唯一。顶层 1、底层 2、通孔焊盘 12。层号使用整数，焊盘按唯一位号分组。
+按 [sample7.json](../examples/sample7.json) 导出统一平面坐标。声明 `"unit":"mm"`，走线和过孔 ID 唯一。顶层 1、底层 2、通孔焊盘 12。层号使用整数，焊盘按唯一位号分组。
 
 | 字段 | 数组中每条记录的顺序 |
 |---|---|

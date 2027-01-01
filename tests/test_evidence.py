@@ -2,6 +2,10 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 import unittest
 from importlib.util import find_spec
 
@@ -74,7 +78,7 @@ class EvidenceTest(unittest.TestCase):
             compare_view([q],['X','B'])
 
     def test_archived_runs(self):
-        archive = json.loads(Path(__file__).with_name('benchmark.json').read_bytes())
+        archive = json.loads((ROOT / 'benchmarks/benchmark.json').read_bytes())
         self.assertEqual(len(archive['criteria']), 8)
         self.assertEqual(make_prompt(self.data).replace('\r\n','\n'),archive['after']['prompt'])
         for tag in ('before', 'after'):

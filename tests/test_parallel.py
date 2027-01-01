@@ -1,8 +1,11 @@
 """Geometry, input validation and command-line regression tests."""
 import json
 from pathlib import Path
-import subprocess
 import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import subprocess
 import tempfile
 import unittest
 
@@ -19,7 +22,7 @@ class ReviewTests(unittest.TestCase):
             (self.temp / name).write_text(text, encoding="utf-8")
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("parallel.py")),
+        return subprocess.run([sys.executable, "-X", "utf8", str((ROOT / "scripts/parallel.py")),
                                *args], cwd=self.temp, encoding="utf-8", capture_output=True)
 
     def review(self, text, length=3, gap=0.5):

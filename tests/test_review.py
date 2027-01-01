@@ -2,8 +2,11 @@
 import io
 import json
 from pathlib import Path
-import subprocess
 import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -37,7 +40,7 @@ class ProjectReview(unittest.TestCase):
             z.writestr("../unwanted", b"do not unpack")
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, "-X", "utf8", str(Path(__file__).with_name("review.py")),
+        return subprocess.run([sys.executable, "-X", "utf8", str((ROOT / "scripts/review.py")),
                                *args], cwd=self.root, capture_output=True, encoding="utf-8")
 
     def test_list_and_select(self):

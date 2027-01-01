@@ -17,14 +17,14 @@ reports/
 samples/
 *.txt
 *.csv
-!/simulation_example.csv
+!/simulation/simulation_example.csv
 slprj/
 *.asv
 *.m~
 *.tsv
 *.json
-!/sample7.json
-!/benchmark.json
+!/examples/sample7.json
+!/benchmarks/benchmark.json
 *.pdf
 *.epro
 *.epcb

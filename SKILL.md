@@ -3,7 +3,9 @@ name: dcdc-pcb-skill
 description: 通用 PCB 七项布线与装配几何筛查，读取嘉立创 EDA 工程或毫米坐标 JSON，复核电源板、控制板、传感器板等的过孔、焊盘、参考面、串扰风险及转角。也可对比 DC-DC 改版和运行 MATLAB 或 Simulink 闭环示例。
 ---
 
-# 双向 DC-DC PCB 布线复核与闭环仿真
+# PCB 布线复核与双向 DC-DC 闭环仿真
+
+终端命令从仓库根目录运行，PCB 脚本位于 scripts，MATLAB 以 simulation 为当前目录。
 
 ## 按任务和证据选择方法
 
@@ -15,17 +17,17 @@ description: 通用 PCB 七项布线与装配几何筛查，读取嘉立创 EDA 
 
 ## MATLAB 与 Simulink
 
-1. 分清用户要复核现有记录、运行公开示例，还是复跑自己的模型。先读 [SIMULATION.md](SIMULATION.md)。记录输入版本、引擎、能量方向、初始状态、限值、事件、步长和判据。
-2. 有工况表时先执行 `python sim_review.py --csv PATH`，按 key 追溯偏差和待实测项。重复键、空判据、状态未知或两版工况不一致时先定位数据问题。读取已有表不能算作重跑仿真。
-3. 公开演示从本目录在 MATLAB 运行 `dcdc_check('run_demo','matlab')`，有 Simulink 时可选 `'simulink'` 逐点核对两种实现。使用新目录。没有许可证时可用 `python sim_review.py --demo` 查看随附记录，注明未运行求解器。
-4. 运行 `python sim_review.py --csv run_demo/A/review.csv --after run_demo/B/review.csv --traces --key buck_load`。区分电流指令上限与实际电感电流，解释末值、峰值、状态变化和未变的异常。引用具体工况和判据。
+1. 分清用户要复核现有记录、运行公开示例，还是复跑自己的模型。先读 [SIMULATION.md](simulation/SIMULATION.md)。记录输入版本、引擎、能量方向、初始状态、限值、事件、步长和判据。
+2. 有工况表时先执行 `python simulation/sim_review.py --csv PATH`，按 key 追溯偏差和待实测项。重复键、空判据、状态未知或两版工况不一致时先定位数据问题。读取已有表不能算作重跑仿真。
+3. 公开演示从 simulation 目录在 MATLAB 运行 `dcdc_check('run_demo','matlab')`，有 Simulink 时可选 `'simulink'` 逐点核对两种实现。使用新目录。没有许可证时可用 `python simulation/sim_review.py --demo` 查看随附记录，注明未运行求解器。
+4. 运行 `python simulation/sim_review.py --csv simulation/run_demo/A/review.csv --after simulation/run_demo/B/review.csv --traces --key buck_load`。区分电流指令上限与实际电感电流，解释末值、峰值、状态变化和未变的异常。引用具体工况和判据。
 5. 对用户模型先检查依赖、脚本、回调及写入路径，在副本上小规模复跑。保留基线，核对采样比例、传感器极性、限流及故障时序。未取得证据时将实板保护、热、EMI 与额定性能列为待验证。默认不发布用户工程或波形。
 
 ## 布线复核
 
-1. 确认输入是本地 .epro2、.epru 或单板 PCB 文本快照。先运行 `python review.py PROJECT --list-boards`。记录板名、版本、已知层叠和所选网络。多板时按用户意图精确选择，无法确定时列出选项，不按顺序猜测。演示可用 `python review.py --demo --html demo.html`，禁止将示例结论移用到实际板。
+1. 确认输入是本地 .epro2、.epru 或单板 PCB 文本快照。先运行 `python scripts/review.py PROJECT --list-boards`。记录板名、版本、已知层叠和所选网络。多板时按用户意图精确选择，无法确定时列出选项，不按顺序猜测。演示可用 `python scripts/review.py --demo --html demo.html`，禁止将示例结论移用到实际板。
 2. 从网表或用户给出的用途确认干扰源和敏感线。例如一条门极驱动线和一条故障输入线。若仅有网络名，把电路功能标为推测。不要将互补驱动信号或有意配对的走线直接判错。
-3. 从本 Skill 根目录运行 `python review.py PROJECT --pcb NAME --pair HO_DR FAULT_N`。替换实际文件、板名和网络名。可以重复提供 `--pair`。读取 JSON 中的层号、线段 ID、共同投影长度、铜边距和最近参考孔中心距。参考网默认 GND，必要时使用 `--reference`。缺少参考孔时将回流列为待核，缺少网络或单位不明时停止评价。
+3. 从本 Skill 根目录运行 `python scripts/review.py PROJECT --pcb NAME --pair HO_DR FAULT_N`。替换实际文件、板名和网络名。可以重复提供 `--pair`。读取 JSON 中的层号、线段 ID、共同投影长度、铜边距和最近参考孔中心距。参考网默认 GND，必要时使用 `--reference`。缺少参考孔时将回流列为待核，缺少网络或单位不明时停止评价。
 4. 在板图对照坐标，检查相邻参考面、换层回流、驱动回路和采样取点。优先建议移动敏感线、缩短并行段或拉开间距，说明可能增加的线长和过孔。不为追求间距而切断参考面、破坏 Kelvin 取样或拉长换流回路。同网功率焊盘允许按热设计与载流要求直连。
 5. 比较同一工程中的改版用 `--after-pcb NEW_NAME`。不同工程再指定 `--after NEW_PROJECT`。可加 `--html NEW_REPORT.html` 生成离线报告，保存在用户本地。保持网络角色和筛选参数一致，给出前后候选段数与最长单段。outside 仅为超出间距上限的对照，不算入命中。最大值可能来自不同线段，分段、移层或改名也能改变统计，不能据此承诺干扰已消失。
 6. 回复按“位置与数值、改线方案、待复验项”组织。明确区分几何事实、工程判断、实测结果。脚本只读，不写回 PCB。修改后仍需重新铺铜、检查 DRC、飞线与实际回流，并按条件验证信号。
@@ -42,7 +44,7 @@ description: 通用 PCB 七项布线与装配几何筛查，读取嘉立创 EDA 
 
 ### 七项判据
 
-完整审板先读 [AUDIT7.md](AUDIT7.md)，用 audit7.py 全板筛查，无须提供固定网络对。中立 JSON 直接送入 audit7.py，无须 list-boards。结合器件用途、覆盖限制和板图逐项标注“已核查、需修改、待确认、不适用”。候选不等于违规。记录输入版本、参数、位号、图层与位置。缺证据不可判定通过，不自动改线。
+完整审板先读 [AUDIT7.md](docs/AUDIT7.md)，用 audit7.py 全板筛查，无须提供固定网络对。中立 JSON 直接送入 audit7.py，无须 list-boards。结合器件用途、覆盖限制和板图逐项标注“已核查、需修改、待确认、不适用”。候选不等于违规。记录输入版本、参数、位号、图层与位置。缺证据不可判定通过，不自动改线。
 
 | 项目 | 要看什么 | 如何取舍 |
 | --- | --- | --- |

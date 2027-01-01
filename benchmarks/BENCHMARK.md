@@ -1,12 +1,12 @@
 # 换模型复核同一块板，哪些结论站得住？
 
-[返回项目](README.md) · [六份答卷与两轮完整任务](benchmark.json) · [校验实现](evidence.py) · [回归测试](test_evidence.py)
+[返回项目](../README.md) · [六份答卷与两轮完整任务](../benchmarks/benchmark.json) · [校验实现](../scripts/evidence.py) · [回归测试](../tests/test_evidence.py)
 
 **三家都找到了 TX 的 1 mm 缺口。** 真正拉开差别的是如何读检查数量、如何区分改版前后的线段，以及何时需要更多证据。首轮与复测分别有 22 和 23 项完全符合，共 24 个判定位置。每家每轮只评一份完整答卷，不能据此推断长期准确率。
 
 ## 两轮怎么比
 
-公开样例、几何算法、模型标识和八项验收标准保持一致。首轮使用 [bddaa4e 的 Skill](https://github.com/Jerry-LI-2026/dcdc-pcb-skill/tree/bddaa4ed882f4d70fe9f0e58027bb57e9f39b213)。复测版本标记为 `pcb-evidence-1`，完整输入可用本目录脚本重建。
+公开样例、几何算法、模型标识和八项验收标准保持一致。首轮使用 [bddaa4e 的 Skill](https://github.com/Jerry-LI-2026/dcdc-pcb-skill/tree/bddaa4ed882f4d70fe9f0e58027bb57e9f39b213)。复测版本标记为 `pcb-evidence-1`，完整输入可用仓库脚本重建。
 
 首轮给出压缩数组，复测改用命名字段、分版证据和交付前核对规则，并要求分别返回两版命中图元。每轮内三家使用相同任务正文，宿主系统指令和计量方式有差异。两轮同时更改了规则和输入格式，无法单独归因于某一句提示词。
 
@@ -39,7 +39,7 @@
 
 **检查对象数和候选数。** 千问首轮返回 `[3,1,1,1,6,8,8]`，这是 checked。第五项检查了 6 段，items 只记录 1 处缺口。复测三家均返回 `[1,1,1,1,1,1,1]`。新脚本检查 count 与完整候选列表长度是否一致，允许一段走线命中多次。
 
-**图元归属和阈值。** [demo.py](demo.py) 的旧版只有 D1/P1，新版只有 D1/P2。DeepSeek 复测的两行数字均正确，却总结为“两版都出现命中数量由1变0”。只有 0.5 mm 档发生这种变化。脚本为每个阈值独立输出实测几何统计，供逐句核对。它能检查结构字段，不能自动理解整段自由文本。
+**图元归属和阈值。** [demo.py](../scripts/demo.py) 的旧版只有 D1/P1，新版只有 D1/P2。DeepSeek 复测的两行数字均正确，却总结为“两版都出现命中数量由1变0”。只有 0.5 mm 档发生这种变化。脚本为每个阈值独立输出实测几何统计，供逐句核对。它能检查结构字段，不能自动理解整段自由文本。
 
 ## 零模型调用复查
 
@@ -47,20 +47,20 @@
 
 ```bash
 python -m pip install "shapely>=2,<3"
-python -m unittest -v test_evidence
-python -X utf8 evidence.py --prompt
-python -X utf8 -c "import json,pathlib; p=pathlib.Path; a=json.loads(p('benchmark.json').read_bytes()); p('check-qwen.json').open('x',encoding='utf8').write(json.dumps(a['after']['runs']['Qwen']['answer']))"
-python -X utf8 evidence.py --check check-qwen.json
+python -m unittest -v tests.test_evidence
+python -X utf8 scripts/evidence.py --prompt
+python -X utf8 -c "import json,pathlib; p=pathlib.Path; a=json.loads(p('benchmarks/benchmark.json').read_bytes()); p('check-qwen.json').open('x',encoding='utf8').write(json.dumps(a['after']['runs']['Qwen']['answer']))"
+python -X utf8 scripts/evidence.py --check check-qwen.json
 ```
 
-最后一步预期 issues 为空，并列出两个阈值各自的前后数量。使用自有报告时，运行 `python evidence.py --audit audit.json --check answer.json`，其中 audit.json 来自 audit7.py 的完整输出，answer.json 包含七个整数的 counts 数组。自有单板模式只比对计数。失败返回非零退出码。批量输出被截断时需先取得完整数据。
+最后一步预期 issues 为空，并列出两个阈值各自的前后数量。使用自有报告时，运行 `python scripts/evidence.py --audit audit.json --check answer.json`，其中 audit.json 来自 audit7.py 的完整输出，answer.json 包含七个整数的 counts 数组。自有单板模式只比对计数。失败返回非零退出码。批量输出被截断时需先取得完整数据。
 
 ## 重新请求模型
 
-这一步会消耗模型额度。先在自己的客户端配置对应供应商，密钥留在本机。对每轮使用独立空目录，复制 `benchmark.json`。用下列代码导出该轮任务，首轮把 after 改为 before。命令在类 Bash 终端运行，Windows 可用 Python subprocess 以 UTF-8 传入相同正文。
+这一步会消耗模型额度。先在自己的客户端配置对应供应商，密钥留在本机。对每轮使用独立空目录，复制 `benchmarks/benchmark.json`（保留子目录）。用下列代码导出该轮任务，首轮把 after 改为 before。命令在类 Bash 终端运行，Windows 可用 Python subprocess 以 UTF-8 传入相同正文。
 
 ```bash
-python -c "import json,pathlib; p=pathlib.Path; b=json.loads(p('benchmark.json').read_bytes()); p('task.txt').open('xb').write(b['after']['prompt'].encode('utf-8'))"
+python -c "import json,pathlib; p=pathlib.Path; b=json.loads(p('benchmarks/benchmark.json').read_bytes()); p('task.txt').open('xb').write(b['after']['prompt'].encode('utf-8'))"
 codex exec --no-subagents --ignore-user-config --ephemeral --skip-git-repo-check --sandbox read-only --model gpt-6.3-astra --effort low --json "$(cat task.txt)"
 ```
 

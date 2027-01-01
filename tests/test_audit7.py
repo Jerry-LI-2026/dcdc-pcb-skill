@@ -1,5 +1,9 @@
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 import tempfile
 import unittest
 from importlib.util import find_spec
@@ -12,7 +16,7 @@ if find_spec("shapely"):
 @unittest.skipUnless(find_spec("shapely"), "七项复核需要 Shapely 2")
 class LayoutChecks(unittest.TestCase):
     def setUp(self):
-        self.board = json.loads(Path(__file__).with_name('sample7.json').read_text(encoding='utf8'))
+        self.board = json.loads((Path(__file__).resolve().parents[1] / 'examples/sample7.json').read_text(encoding='utf8'))
         self.refs = {1:(8,"COMMON")}
 
     def checks(self):

@@ -87,7 +87,7 @@ def demo():
     import sys
     from audit7 import audit
     here = Path(__file__).resolve().parent
-    b = json.loads((here / 'sample7.json').read_text(encoding='utf8'))
+    b = json.loads((here.parent / 'examples/sample7.json').read_text(encoding='utf8'))
     refs = {int(k): tuple(v) for k, v in b['references'].items()}
     a = audit_view(audit(dict(b, planes=[]), refs))
     b_view = audit_view(audit(b, refs))
@@ -98,12 +98,14 @@ def demo():
 
 
 def make_prompt(data):
-    path = Path(__file__).with_name('SKILL.md')
+    path = Path(__file__).resolve().parents[1] / 'SKILL.md'
     if not path.exists():
-        path = path.parent.parent / 'references' / 'pcb-review-skill.md'
+        raise FileNotFoundError(path)
     skill = path.read_text(encoding='utf8')
     section = skill[skill.index('## 结合板图复核七项'):].strip()
     evidence = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    # Preserve the published benchmark prompt after moving documentation.
+    section = section.replace("](docs/AUDIT7.md)", "](AUDIT7.md)")
     return f"""仅用以下公开合成数据按 dcdc-pcb-skill 做只读 PCB 复核。脚本已运行，禁止调用工具或访问文件。以下是 SKILL.md 相关原文。
 {section}
 单位 mm。A 隐去实际参考铜，仅列第五项，B 为 sample7.json。items 每条为[层,对象,坐标,证据]。missing_layers 是无法核查参考铜的走线层。
