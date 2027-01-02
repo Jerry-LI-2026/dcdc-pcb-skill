@@ -36,3 +36,6 @@ slprj/
 !viewer.html
 .DS_Store
 Thumbs.db
+
+/simulation/run_demo/
+/simulation/run_cross/

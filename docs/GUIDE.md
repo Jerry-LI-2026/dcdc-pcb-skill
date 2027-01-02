@@ -100,7 +100,7 @@ python scripts/parallel.py samples/before.txt --nets HO_DR FAULT_N --after sampl
 
 ### 直接读取本地工程
 
-用 [review.py](../scripts/review.py) 读取嘉立创 EDA 专业版导出的 `.epro2`、原始 `.epru` 或单板快照。先列出所有板，再按显示的准确名称选择。下列工程名、板名和网络名均为示例。
+用 [review.py](../scripts/review.py) 读取嘉立创 EDA 专业版导出的 `.epro2`、支持的旧版 `.epro` 1.8、原始 `.epru` 或单板快照。先列出所有板，再按显示的准确名称选择。下列工程名、板名和网络名均为示例。
 
 ```bash
 python scripts/review.py design.epro2 --list-boards
@@ -131,6 +131,7 @@ python scripts/parallel.py my-board.txt --nets HO_DR FAULT_N --min-length 3 --ma
 
 | 任务 | 可核验依据 | 当前状态 |
 | --- | --- | --- |
+| 真实工程回归 | [六板脱敏报告](BOARD-VALIDATION.md) · [内层测试](../tests/test_inner_plane.py) | 六板完成筛查，参考面仅对已核实映射的样本判定 |
 | 通用七项几何筛查 | [接口板样例](../examples/sample7.json)、[正反例测试](../tests/test_audit7.py) | 支持 JSON 和离线 HTML，标注未覆盖部分 |
 | 闭环工况与参数对照 | [模型说明与判据](../simulation/SIMULATION.md)、[MATLAB 入口](../simulation/dcdc_check.m) | 5 个工况、2 组参数，支持 Simulink 逐点比对 |
 | 仿真记录及波形核验 | [示例记录](../simulation/simulation_example.csv)、[自动化测试](../tests/test_sim_review.py) | 汇总三种状态，复算公开示例指标，检查缺样及重复键 |

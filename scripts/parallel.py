@@ -1,5 +1,6 @@
 """Read-only same-layer DC-DC trace comparison. Python 3.10+, standard library."""
 import argparse
+from collections import defaultdict
 from dataclasses import dataclass
 import json
 from math import hypot, isfinite
@@ -17,10 +18,61 @@ class Trace:
     a: complex
     b: complex
     width: float
+    sources: tuple[str, ...] = ()
+
+    @property
+    def ids(self):
+        return self.sources or (self.uid,)
 
     @property
     def direction(self):
         return (self.b - self.a) / abs(self.b - self.a)
+
+
+def straight_runs(lines):
+    """One net at a time. Only join two opposite edges at an exact shared endpoint."""
+    ends = defaultdict(list)
+    for i, t in enumerate(lines):
+        ends[t.layer, t.a].append((i, t.b))
+        ends[t.layer, t.b].append((i, t.a))
+    links = {}
+    for (_, joint), edges in ends.items():
+        if len(edges) != 2:
+            continue
+        (i, a), (j, b) = edges
+        if lines[i].width != lines[j].width:
+            continue
+        u, v = a - joint, b - joint
+        ratio = (u / abs(u)) / (v / abs(v))
+        if ratio.real < 0 and abs(ratio.imag) <= EPS:
+            links[i, joint] = j, b
+            links[j, joint] = i, a
+
+    used = set()
+    runs = []
+    for i, t in enumerate(lines):
+        if i in used:
+            continue
+        used.add(i)
+        sides = []
+        for start in (t.a, t.b):
+            k, end, ids = i, start, []
+            while (k, end) in links:
+                k, end = links[k, end]
+                if k in used:
+                    raise ValueError("连续走线构成异常闭环")
+                used.add(k)
+                ids.append(lines[k].uid)
+            sides.append((end, ids))
+        (a, left), (b, right) = sides
+        runs.append(Trace(t.uid, t.layer, a, b, t.width,
+                          (*reversed(left), t.uid, *right)))
+    return runs
+
+
+def comparable_count(first, second):
+    return sum(sum(t.layer == k for t in first) * sum(t.layer == k for t in second)
+               for k in (1, 2))
 
 
 def segment(head, data):
@@ -94,7 +146,8 @@ def measure(a, b):
     gap = abs(p.imag) - (a.width + b.width) / 2
     return {
         "layer": a.layer,
-        "ids": [a.uid, b.uid],
+        "ids": [*a.ids, *b.ids],
+        "source_ids": [list(a.ids), list(b.ids)],
         "length_mm": round(hi - lo, 6),
         "gap_mm": round(gap, 6),
         "on_first_mm": [point(a.a + t*a.direction) for t in (lo, hi)],
@@ -103,7 +156,7 @@ def measure(a, b):
 
 def audit(path, nets, min_length, max_gap):
     groups, skipped = load_board(path, nets)
-    first, second = (groups[n] for n in nets)
+    first, second = (straight_runs(groups[n]) for n in nets)
     pairs = []
     for a in first:
         for b in second:
@@ -118,6 +171,7 @@ def audit(path, nets, min_length, max_gap):
         "lines_by_layer": {n: {k: sum(t.layer == k for t in ts) for k in (1, 2)}
                            for n, ts in groups.items()},
         "skipped": skipped,
+        "comparable_pairs": comparable_count(first, second),
         "count": len(pairs),
         "longest_mm": max((r["length_mm"] for r in pairs), default=None),
         "pairs": pairs,

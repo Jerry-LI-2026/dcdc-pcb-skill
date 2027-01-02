@@ -10,7 +10,7 @@ import zipfile
 import zlib
 
 from demo import board as synthetic, gate, fault, sensor
-from parallel import MIL, measure, point, segment
+from parallel import MIL, measure, point, segment, straight_runs, comparable_count
 
 
 @dataclass
@@ -53,7 +53,7 @@ def documents(stream, footprints=None):
                     raise ValueError("首条记录应为 DOCHEAD")
                 continue
             pcb.counts[kind] += 1
-            if footprints is not None and kind in ("PAD","COMPONENT","ATTR","PAD_NET","POUR","POURED"):
+            if footprints is not None and kind in ("PAD","COMPONENT","ATTR","PAD_NET","POUR","POURED","FILL"):
                 if right:
                     pcb.items.append((header, json.loads(right), no))
             elif kind == "META":
@@ -78,14 +78,21 @@ def read_project(path, footprints=None):
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
             entries = [e for e in archive.infolist() if e.filename.lower().endswith(".epru")]
-            if len(entries) != 1:
-                raise ValueError("工程压缩包内须有且只有一个 .epru")
-            entry = entries[0]
-            if entry.file_size > 128 * 1024**2 or entry.flag_bits & 1:
-                raise ValueError("不支持加密或解压后超过 128 MiB 的 .epru")
-            # Never extract attachments or trust a filename from an archive as a path.
-            with archive.open(entry) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig") as f:
-                boards = list(documents(f, footprints))
+            if not entries and 'project.json' in archive.namelist():
+                from legacy import read_legacy
+                try:
+                    boards = read_legacy(archive, footprints, PCB)
+                except (IndexError, KeyError, TypeError, AttributeError) as exc:
+                    raise ValueError(f'旧版工程记录不完整：{exc}') from exc
+            else:
+                if len(entries) != 1:
+                    raise ValueError("工程压缩包内须有且只有一个 .epru")
+                entry = entries[0]
+                if entry.file_size > 128 * 1024**2 or entry.flag_bits & 1:
+                    raise ValueError("不支持加密或解压后超过 128 MiB 的 .epru")
+                # Never extract attachments or trust a filename from an archive as a path.
+                with archive.open(entry) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig") as f:
+                    boards = list(documents(f, footprints))
     else:
         with path.open(encoding="utf-8-sig") as f:
             boards = list(documents(f, footprints))
@@ -162,13 +169,14 @@ def proximity(vias, nets, ref):
 def analyse(pcb, pairs, ref, minimum, maximum):
     nets = set(n for pair in pairs for n in pair)
     lines, vias, skip = traces(pcb, nets, ref)
+    runs = {n: straight_runs(lines[n]) for n in nets}
     groups = []
     for a, b in pairs:
         matches = []
-        if len(lines[a]) * len(lines[b]) > 2_000_000:
+        if len(runs[a]) * len(runs[b]) > 2_000_000:
             raise ValueError("网络组合超过两百万线段对，请缩小输入范围")
-        for x in lines[a]:
-            for y in lines[b]:
+        for x in runs[a]:
+            for y in runs[b]:
                 row = measure(x, y)
                 if row is None:
                     continue
@@ -184,6 +192,7 @@ def analyse(pcb, pairs, ref, minimum, maximum):
                        key=lambda r: r["gap_mm"], default=None)
         groups.append({"nets": [a, b], "count": len(hits), "pairs": hits,
                        "outside": excluded if not hits else None,
+                       "comparable_pairs": comparable_count(runs[a], runs[b]),
                        "longest_mm": max((p["length_mm"] for p in hits), default=None)})
     return {"title": pcb.title, "groups": groups,
             "line_counts": {n: [sum(t.layer == i for t in lines[n]) for i in (1, 2)]

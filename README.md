@@ -1,8 +1,12 @@
 # PCB 布线与复核助手
 
-**从非隔离闭环双向 DC-DC 设计中提炼的 Agent Skill。** 读取嘉立创 EDA 工程或通用 PCB 坐标，定位布线风险，对比改版前后，给出能回到板图逐项核对的建议。
+**用 AI 复核 PCB 布线，让每条建议都能回到板图上查证。** 这套 Agent Skill 源于非隔离闭环双向 DC-DC 设计。脚本测量几何关系，模型结合电路用途解释风险，缺少证据时标出待确认项。
 
-[运行演示](#本地演示)　·　[查看 Skill](SKILL.md)　·　[三家模型实测](benchmarks/BENCHMARK.md)　·　[用自己的板](docs/GUIDE.md#使用自己的板)
+[运行演示](#本地演示)　·　[查看 Skill](SKILL.md)　·　[六板回归报告](docs/BOARD-VALIDATION.md)　·　[三家模型实测](benchmarks/BENCHMARK.md)　·　[用自己的板](docs/GUIDE.md#使用自己的板)
+
+**六块真实 PCB 均已完成回归筛查。** 四层板曾因内层铺铜连接线无法解析而中断。修复后，原有五块板的输出保持一致。六板共抽查 127 对同网端点，113 对找到几何路径，其余 14 对保留待核。公开仓库提供脱敏汇总和[内层合成测试](tests/test_inner_plane.py)。
+
+在 Agent 中打开本仓库，试着问“请读 SKILL.md，用合成样例对比隐藏和恢复参考铜的两份报告。哪一条线有证据支持，哪一层还不能判断？”
 
 ## 改完之后，干扰风险真的消失了吗？
 
@@ -19,6 +23,8 @@
 | 换模型，结论可靠吗？ | [脚本](scripts/evidence.py)核对候选数、阈值和图元归属，工程师复核解释。检查了 6 段走线、发现 1 处缺口，两个数字分开报告。 |
 
 ## 三家模型，同一套八项判据
+
+以下为此前两轮合成任务的解读测试。六板回归由本地脚本独立运行。
 
 | 完全符合项 | OpenAI · GPT-6.3 Astra | DeepSeek · Flash | 阿里云 · Qwen4-Max |
 |---|:---:|:---:|:---:|
@@ -41,7 +47,14 @@ python scripts/review.py --demo --html demo.html
 python -m pip install "shapely>=2,<3"
 python scripts/evidence_demo.py
 python scripts/audit7.py examples/sample7.json --html audit.html
+python -m unittest -v
 ```
+
+生成报告时请使用新文件名，已有文件不会被覆盖。安装上述 Shapely 依赖后，当前版本应运行 90 项测试，结尾为 OK 且没有 skipped。
+
+## 用自己的 PCB
+
+可读取支持的嘉立创 EDA 专业版 `.epro2`、`.epru`、旧版 `.epro` 1.8 或通用毫米坐标 JSON。先[选择工程中的板](docs/GUIDE.md#使用自己的板)，再按需要核对[同网铜路径](docs/AUDIT7.md#同网铜路径)、[供电与回流](docs/AUDIT7.md#多路供电与回流)或[四层板内层铜](docs/AUDIT7.md#四层板的内层铺铜连接线)。
 
 [审板操作手册](docs/GUIDE.md) · [MATLAB / Simulink 闭环验证](simulation/SIMULATION.md) · [离线测试](tests/) · [MIT 许可](LICENSE)
 
