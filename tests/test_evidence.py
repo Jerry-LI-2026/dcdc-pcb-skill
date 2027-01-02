@@ -81,8 +81,10 @@ class EvidenceTest(unittest.TestCase):
         archive = json.loads((ROOT / 'benchmarks/benchmark.json').read_bytes())
         self.assertEqual(len(archive['criteria']), 8)
         self.assertEqual(make_prompt(self.data).replace('\r\n','\n'),archive['after']['prompt'])
-        for tag in ('before', 'after'):
+        self.assertEqual(archive['final']['prompt'], archive['after']['prompt'])
+        for tag, expected in [('before', 22), ('after', 23), ('final', 24)]:
             batch = archive[tag]
+            self.assertEqual(sum(r['manual'].count('Y') for r in batch['runs'].values()), expected)
             digest = hashlib.sha256(batch['prompt'].encode()).hexdigest()
             self.assertEqual(batch['sha256'], digest)
             self.assertEqual(set(batch['runs']), {'OpenAI','Qwen','DeepSeek'})
@@ -90,7 +92,8 @@ class EvidenceTest(unittest.TestCase):
                 self.assertEqual(row['input_sha256'], digest)
                 self.assertEqual(row['model_requested'],archive['before']['runs'][name]['model_requested'])
                 self.assertEqual(len(row['manual']),len(archive['criteria']))
-                if tag == 'after':
+                self.assertTrue(set(row['manual']) <= set('YMN'))
+                if tag in ('after', 'final'):
                     self.assertEqual(self.check(**row['answer']), [])
                 else:
                     wrong = check_answer(row['answer'],self.data['B'])
